@@ -1,0 +1,69 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>離線下載站 5.0</title><base target="_blank"><style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f7;color:#153344;font:16px/1.6 system-ui}main{max-width:780px;margin:auto;padding:6vh 18px}header,article{display:flex;align-items:center;justify-content:space-between;gap:14px}header{font-weight:bold;color:#097466}h1{font-size:32px;margin:30px 0 4px}p,small{color:#53707d}p{margin:0 0 24px}form,section{padding:24px;background:white;border:1px solid #dae6e6;border-radius:19px;box-shadow:0 8px 25px #12334406}input,button{font:inherit;border-radius:10px;padding:12px}input{border:1px solid #bcced2;width:100%;margin:8px 0 16px}button{cursor:pointer;background:#007565;color:white;border:0;font-weight:bold}button:disabled{opacity:.5}form button{width:100%}a{color:#007565;text-decoration:none}article{padding:14px 0;border-bottom:1px solid #edf2f3}article:last-child{border:none}article div{min-width:0;overflow-wrap:anywhere}article a{flex:none}small{display:block}#msg{color:#96520e}h2{font-size:19px;margin:30px 0 12px}
+article{flex-wrap:wrap}article div{width:100%}article button{font-size:14px;padding:7px 12px;background:#e8f3f0;color:#006355}article small{margin:4px 0}details{margin-top:16px}summary{cursor:pointer;color:#006355}#stream{margin:10px 0}body{background:linear-gradient(150deg,#e2f4ef,#f5f8fb 42%);min-height:100vh}main{max-width:850px}form,section{box-shadow:0 12px 42px #183d4c09}textarea{width:100%;padding:12px;margin:8px 0 14px;border:1px solid #bcced2;border-radius:10px;font:inherit;resize:vertical}#state{font-size:14px;background:#e5f4ef;padding:9px 12px;border-radius:9px;margin-bottom:16px}button:hover{filter:brightness(.94)}button:focus-visible{outline:3px solid #eda43c}article{gap:8px}article div{font-weight:600}article small{font-weight:400}#folder{display:none}</style></head><body><main><header><span>☁　雲端下載站</span><a id="folder">Google Drive ↗</a></header>
+<h1>離線下載 5.0</h1><p>批次下載至 Google Drive，排入後可關閉網頁。</p><div id="state">正在連線至私人下載站…</div><noscript>請啟用 JavaScript</noscript>
+<form id="form"><label>下載網址（每行一筆，最多 10 筆）<textarea required rows="3" id="url" autocomplete="off" placeholder="https://example.org/file.zip"></textarea></label>
+<label>另存檔名（選填）<input id="filename" maxlength="150" placeholder="自動取得原始檔名"></label>
+<button type="button" id="check" style="background:#e2f4ef;color:#05604f;margin-bottom:10px">檢查連結與分段支援</button><div id="result" role="status" style="margin-bottom:12px;overflow-wrap:anywhere"></div><button id="send">↓　存入 Google Drive</button><small style="margin-top:12px">檢查會讀取檔頭，單次連結請直接排入。公開 HTTPS 直連・大檔需支援 Range・請勿貼下載頁・存入「離線下載」資料夾</small><div role="status" id="msg"></div><details><summary>不支援分段？改用 Python 串流</summary><small>填寫上方網址後，下載專用程式。在常開主機執行 python drive_stream.py，從頭傳輸，進度與停止操作在終端機（Ctrl+C）。需 Python 3.9+ 和提供檔案長度的來源。程式含私人連結與單檔上傳權限，勿分享，用完請刪除。</small><button type="button" id="stream">產生單檔串流程式</button><a id="get"></a></details></form>
+<h2>最近任務</h2><section id="list">讀取中…</section></main>
+<script>
+const el=id=>document.getElementById(id);
+function refresh(){
+ google.script.run.withFailureHandler(e=>el('list').textContent=e.message).withSuccessHandler(data=>{
+ el('folder').href=data.folder;el('folder').style.display='block';el('state').textContent='● 已連線　·　Drive 可用 '+data.free+'　·　進行中 '+data.rows.filter(x=>x.active).length+' 筆';
+ const box=el('list');box.textContent=data.rows.length?'':'目前沒有下載任務';
+ for(const j of data.rows){
+ const row=document.createElement('article'),d=document.createElement('div'),s=document.createElement('small');
+ d.textContent=j.name;s.textContent=new Date(j.time).toLocaleString('zh-TW')+' · '+j.status;
+ d.append(s);row.append(d);
+ const info=document.createElement('small');info.textContent='更新 '+(j.updated?new Date(j.updated).toLocaleString('zh-TW'):'舊任務無時間紀錄')+' · 重試 '+j.count+' 次'+(j.stall?' · ⚠ 超過 10 分鐘未見進度':'');d.append(info)
+ for(const action of (j.active?[j.paused?'繼續下載':'暫停下載','取消下載']:['重新下載','刪除紀錄'])){
+ const b=document.createElement('button');b.textContent=action;b.onclick=()=>{
+ if(action==='重新下載'&&!j.saved){el('filename').value=j.name;el('url').focus();el('msg').textContent='請貼上新的直連，再按存入 Google Drive';return}
+ if(!confirm(action+'「'+j.name+'」？'+(action==='刪除紀錄'?'Drive 檔案會保留。':action==='取消下載'?'已送出的分段可能仍會完成。':action==='重新下載'?'將從頭開始。':'本次分段可能仍會完成。')))return
+ b.disabled=true;google.script.run.withFailureHandler(e=>{el('msg').textContent=e.message;refresh()}).withSuccessHandler(()=>{el('msg').textContent=action+'已處理';refresh()}).manage(j.id,action)
+ };row.append(b)}
+ if(j.link){const a=document.createElement('a');a.href=j.link;a.textContent='開啟 ↗';row.append(a)}box.append(row)}
+ }).historyData()
+}
+el('stream').onclick=()=>{
+ const a=el('get');a.textContent='';a.removeAttribute('href');el('stream').disabled=true
+ google.script.run.withFailureHandler(e=>{el('stream').disabled=false;el('msg').textContent=e.message}).withSuccessHandler(code=>{
+ el('stream').disabled=false;a.href=URL.createObjectURL(new Blob([code],{type:'text/plain'}));a.download='drive_stream.py';a.textContent='下載 drive_stream.py'
+ }).streamFile(el('url').value.trim(),el('filename').value.trim())
+}
+el('url').oninput=()=>el('result').textContent=''
+el('check').onclick=()=>{
+ const u=el('url').value.trim()
+ const done=t=>{el('check').disabled=false;if(u===el('url').value.trim())el('result').textContent=t}
+ el('check').disabled=true;el('result').textContent='正在檢查，部分單次連結可能被使用…'
+ google.script.run.withFailureHandler(e=>done(e.message)).withSuccessHandler(done).probe(u)
+}
+el('form').onsubmit=async e=>{
+ e.preventDefault();el('send').disabled=true;el('msg').textContent='正在排入…';
+ const urls=[...new Set(el('url').value.trim().split(/\s+/))],failed=[],errors=[]
+ if(urls.length>10||urls.length>1&&el('filename').value.trim()){el('msg').textContent='最多 10 筆，批次輸入請清空另存檔名';el('send').disabled=false;return}
+ for(const u of urls)try{await new Promise((ok,no)=>google.script.run.withFailureHandler(no).withSuccessHandler(ok).enqueue(u,el('filename').value.trim()))}catch(e){failed.push(u);errors.push(e.message)}
+ el('send').disabled=false;el('url').value=failed.join('\n');el('msg').textContent='已排入 '+(urls.length-failed.length)+' 筆。'+errors.join(' ');refresh()
+}
+function start(){refresh();setInterval(()=>{if(!document.hidden)refresh()},20000)}
+if(window===top){
+ const token=crypto.randomUUID(), pending=new Map();let remote,origin
+ const link='https://script.google.com/macros/s/AKfycbz21rvbd0MVxSpvZTITRPOJ5AIRHIcKoiUNebPT-uQBFCAXJHkPHmjQfAzJS5PHzV7U/exec'
+ const failure=()=>{el('state').innerHTML='無法連線？<a href="'+link+'?ui=5">直接開啟 Google 私人版 ↗</a>，確認登入後重新整理。'}
+ const timer=setTimeout(failure,10000)
+ addEventListener('message',e=>{
+ const d=e.data
+ if(!d||d.token!==token||!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin))return
+ if(!remote&&d.ready){remote=e.source;origin=e.origin;clearTimeout(timer);el('form').inert=false;start();return}
+ if(e.source!==remote||origin!==e.origin||!pending.has(d.id))return
+ const p=pending.get(d.id);pending.delete(d.id);clearTimeout(p.t);if(d.error)p.bad(Error(d.error));else p.ok(d.value)
+ })
+ window.google={script:{run:{withFailureHandler:bad=>({withSuccessHandler:ok=>new Proxy({},{get:(_,method)=>(...args)=>{
+ const id=crypto.randomUUID();pending.set(id,{ok,bad,t:setTimeout(()=>{pending.delete(id);failure();bad(Error('等待逾時，請先確認任務紀錄'))},90000)})
+ remote.postMessage({token,id,method,args},origin)
+ }})})}}}
+ el('form').inert=true
+ const f=document.createElement('iframe');f.hidden=true;f.src=link+'?bridge='+token;document.body.append(f)
+}else if(location.hostname.endsWith('.googleusercontent.com'))start()
+else document.body.textContent='請直接開啟下載站'</script></body></html>
