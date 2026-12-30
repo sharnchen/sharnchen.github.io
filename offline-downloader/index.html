@@ -1,21 +1,69 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>離線下載 8.1</title><base target="_blank"><style>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>離線下載 8.2</title><base target="_blank"><style>
 *{box-sizing:border-box}body{margin:0;background:#f2f6f7;color:#153344;font:16px/1.6 system-ui}main{max-width:780px;margin:auto;padding:6vh 18px}header,article{display:flex;align-items:center;justify-content:space-between;gap:14px}header{font-weight:bold;color:#097466}h1{font-size:32px;margin:30px 0 4px}p,small{color:#53707d}p{margin:0 0 24px}form,section{padding:24px;background:white;border:1px solid #dae6e6;border-radius:19px;box-shadow:0 8px 25px #12334406}input,button{font:inherit;border-radius:10px;padding:12px}input{border:1px solid #bcced2;width:100%;margin:8px 0 16px}button{cursor:pointer;background:#007565;color:white;border:0;font-weight:bold}button:disabled{opacity:.5}form button{width:100%}a{color:#007565;text-decoration:none}article{padding:14px 0;border-bottom:1px solid #edf2f3}article:last-child{border:none}article div{min-width:0;overflow-wrap:anywhere}article a{flex:none}small{display:block}#msg{color:#96520e}h2{font-size:19px;margin:30px 0 12px}
-article{flex-wrap:wrap}article div{width:100%}article button{font-size:14px;padding:7px 12px;background:#e8f3f0;color:#006355}article small{margin:4px 0}details{margin-top:16px}summary{cursor:pointer;color:#006355}#stream{margin:10px 0}body{background:linear-gradient(150deg,#e2f4ef,#f5f8fb 42%);min-height:100vh}main{max-width:850px}form,section{box-shadow:0 12px 42px #183d4c09}textarea{width:100%;padding:12px;margin:8px 0 14px;border:1px solid #bcced2;border-radius:10px;font:inherit;resize:vertical}#state{font-size:14px;background:#e5f4ef;padding:9px 12px;border-radius:9px;margin-bottom:16px}button:hover{filter:brightness(.94)}button:focus-visible{outline:3px solid #eda43c}article{gap:8px}article div{font-weight:600}article small{font-weight:400}#folder{display:none}#mode{display:flex;gap:8px;margin-bottom:18px}#mode button{background:#edf3f6;color:#325366}#mode button[aria-pressed=true]{background:#155463;color:white}#continuous{font-size:15px;color:#365566}code{display:block;background:#f0f4f8;padding:9px;overflow-wrap:anywhere;margin:8px 0}#get{display:block;padding:10px 0}#form [hidden]{display:none}#cpu{margin-top:24px;background:#152f42;color:white;border:none}#cpu h2{margin-top:0}#cpu p,#cpu small{color:#c7dee5}#cpu p{margin-bottom:12px}#cpu a,article a.analyze{display:inline-block;background:#93f1ce;color:#113845;border-radius:9px;padding:10px 14px;font-weight:bold}#cpu small{margin-top:14px}article a.analyze{font-size:14px;padding:7px 12px}article .danger{color:#923807}article code{overflow-wrap:anywhere}</style></head><body><main><header><span>☁　雲端下載站</span><a id="folder">Google Drive ↗</a></header>
-<h1>離線下載 8.1</h1><p>支援分段的檔案可直接排入。大型韌體請選持續串流。</p><div id="state">正在連線至私人下載站…</div><noscript>請啟用 JavaScript</noscript>
+article{flex-wrap:wrap}article div{width:100%}article button{font-size:14px;padding:7px 12px;background:#e8f3f0;color:#006355}article small{margin:4px 0}details{margin-top:16px}summary{cursor:pointer;color:#006355}#stream{margin:10px 0}body{background:linear-gradient(150deg,#e2f4ef,#f5f8fb 42%);min-height:100vh}main{max-width:850px}form,section{box-shadow:0 12px 42px #183d4c09}textarea{width:100%;padding:12px;margin:8px 0 14px;border:1px solid #bcced2;border-radius:10px;font:inherit;resize:vertical}#state{font-size:14px;background:#e5f4ef;padding:9px 12px;border-radius:9px;margin-bottom:16px}button:hover{filter:brightness(.94)}button:focus-visible{outline:3px solid #eda43c}article{gap:8px}article div{font-weight:600}article small{font-weight:400}#folder{display:none}#mode{display:flex;gap:8px;margin-bottom:18px}#mode button{background:#edf3f6;color:#325366}#mode button[aria-pressed=true]{background:#155463;color:white}#continuous{font-size:15px;color:#365566}code{display:block;background:#f0f4f8;padding:9px;overflow-wrap:anywhere;margin:8px 0}#get{display:block;padding:10px 0}#form [hidden]{display:none}#cpu{margin-top:24px;background:#152f42;color:white;border:none}#cpu h2{margin-top:0}#cpu p,#cpu small{color:#c7dee5}#cpu p{margin-bottom:12px}#cpu a,article a.analyze{display:inline-block;background:#93f1ce;color:#113845;border-radius:9px;padding:10px 14px;font-weight:bold}#cpu small{margin-top:14px}article a.analyze{font-size:14px;padding:7px 12px}article .danger{color:#923807}article code{overflow-wrap:anywhere}progress{appearance:none;display:block;width:100%;height:10px;border:none;border-radius:8px;background:#e6edef;overflow:hidden;accent-color:#007565}progress::-webkit-progress-bar{background:#e6edef}progress::-webkit-progress-value{background:#018274;border-radius:8px}progress.paused::-webkit-progress-value{background:#bc7422}progress::-moz-progress-bar{background:#018274}progress:indeterminate{appearance:auto}.transferLabel,.taskHeader{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#007565;margin:13px 0 6px}.taskHeader{margin-top:24px}.taskHeader h2{margin:0;color:#153344}#sync{font-size:14px;padding:7px 12px;background:#e0efed;color:#07544c}#poll{margin-bottom:9px}</style></head><body><main><header><span>☁　雲端下載站</span><a id="folder">Google Drive ↗</a></header>
+<h1>離線下載 8.2</h1><p>支援分段的檔案可直接排入。大型韌體請選持續串流。</p><div id="state">正在連線至私人下載站…</div><noscript>請啟用 JavaScript</noscript>
 <form id="form"><div id="mode"><button type="button" id="range" aria-pressed="true">雲端分段</button><button type="button" id="single" aria-pressed="false">持續串流</button></div><label>下載網址（每行一筆，最多 10 筆）<textarea required rows="3" id="url" autocomplete="off" placeholder="https://example.org/file.zip"></textarea></label>
 <label>另存檔名（選填）<input id="filename" maxlength="150" placeholder="自動取得原始檔名"></label>
 <div id="seg"><button type="button" id="check" style="background:#e2f4ef;color:#05604f;margin-bottom:10px">檢查連結與分段支援</button><div id="result" role="status" style="margin-bottom:12px;overflow-wrap:anywhere"></div><button id="send">↓　存入 Google Drive</button><small style="margin-top:12px">檢查會讀取檔頭，單次連結請直接排入。公開 HTTPS 直連・大檔需支援 Range・請勿貼下載頁・存入「離線下載」資料夾</small></div><div id="continuous" hidden><strong>Cloudflare 背景串流</strong><p>單一來源連線，分批寫入 Drive，每次最多 64 MiB。一次一筆，需提供檔案長度。程式上限 64 GiB，實際可傳大小受來源與執行配額影響。連結及單檔上傳工作階段會由 Cloudflare 處理。提交後可關機，無法續傳。完成後核對檔案大小，不驗證 ZIP 內容。</p><button type="button" id="cf">背景串流至 Google Drive</button><hr><strong>自有主機 · 單一來源連線 · 每次傳送 8 MiB 到 Drive</strong><p>貼上一筆直連，產生專用 Python 程式。此步驟只建立上傳工作階段，尚未開始下載。程式含私人網址與單檔寫入權限，請勿分享。</p><button type="button" id="stream">產生串流下載程式</button><a id="get"></a><b>本機執行</b><code>python drive_stream.py</code>需要 Python 3.9 以上。可關閉網頁，主機需連線。<p>WSL、Linux 或 NAS 可執行 <code>python3 drive_stream.py</code>若希望電腦關機，請把程式放到可持續連線的另一台主機執行。</p><small>單檔最多 64 GiB。串流進度顯示於執行主機的終端機。來源中斷需重新開始，請取得新連結並重新產生程式。</small></div><div role="status" id="msg"></div></form>
-<details><summary>匯出自己上傳的 YouTube 影片</summary><p>單支影片可在 <a href="https://studio.youtube.com/" rel="noopener noreferrer">YouTube Studio ↗</a> 的「內容」中選擇「下載」。批次存入 Drive 請到 <a href="https://takeout.google.com/" rel="noopener noreferrer">Google Takeout ↗</a>，取消全選，勾選「YouTube 和 YouTube Music」中的影片，再選「新增至雲端硬碟」。觀看網址無法直接下載。</p></details><section id="cpu"><h2>韌體檢查與解壓 · Colab CPU</h2><p>下載完成後，開啟筆記本，選「全部執行」並授權 Drive。選取 ZIP 後可只做檢查，或輸入 BL、AP、CP、CSC、HOME_CSC 等元件名稱。</p><a href="https://colab.research.google.com/github/sharnchen/sharnchen.github.io/blob/main/offline-downloader/firmware_cpu.ipynb" rel="noopener noreferrer">開啟 Colab CPU ↗</a><small>需手動執行。檢查 ZIP CRC、SHA-256 和 TAR.MD5。報告存入「離線下載 / 韌體分析」。請保持 Colab 連線。</small></section><h2>最近任務</h2><section id="list">讀取中…</section></main>
+<details><summary>匯出自己上傳的 YouTube 影片</summary><p>單支影片可在 <a href="https://studio.youtube.com/" rel="noopener noreferrer">YouTube Studio ↗</a> 的「內容」中選擇「下載」。批次存入 Drive 請到 <a href="https://takeout.google.com/" rel="noopener noreferrer">Google Takeout ↗</a>，取消全選，勾選「YouTube 和 YouTube Music」中的影片，再選「新增至雲端硬碟」。觀看網址無法直接下載。</p></details><section id="cpu"><h2>韌體檢查與解壓 · Colab CPU</h2><p>下載完成後，開啟筆記本，選「全部執行」並授權 Drive。選取 ZIP 後可只做檢查，或輸入 BL、AP、CP、CSC、HOME_CSC 等元件名稱。</p><a href="https://colab.research.google.com/github/sharnchen/sharnchen.github.io/blob/main/offline-downloader/firmware_cpu.ipynb" rel="noopener noreferrer">開啟 Colab CPU ↗</a><small>需手動執行。檢查 ZIP CRC、SHA-256 和 TAR.MD5。報告存入「離線下載 / 韌體分析」。請保持 Colab 連線。</small></section><div class="taskHeader"><h2>最近任務</h2><button id="sync" disabled>更新進度</button></div><small id="poll">進度依 Drive 確認的容量計算。</small><section id="list">讀取中…</section></main>
 <script>
 const el=id=>document.getElementById(id);
+function amount(n){
+ return n>=1073741824?(n/1073741824).toFixed(2)+' GiB':n>=1048576?(n/1048576).toFixed(1)+' MiB':n>=1024?(n/1024).toFixed(1)+' KiB':n+' B'
+}
+function remaining(t){
+ const m=Math.ceil(t/60)
+ return t<60?Math.max(1,Math.ceil(t))+' 秒':m<60?m+' 分鐘':Math.floor(m/60)+' 小時 '+(m%60)+' 分鐘'
+}
+function progressData(j,now=Date.now()){
+ const m=j.status.match(/進行中 · (\d+)\/(\d+) bytes · (\d+)-(\d+)/)
+ const done=j.link&&j.status.includes('已完成')&&!j.status.includes('不完整')
+ if(done){
+ const bytes=Number(j.status.match(/(\d+) bytes/)?.[1])
+ return {percent:100,label:'已完成',info:bytes?amount(bytes)+' · 大小已核對':''}
+ }
+ if(!j.active)return null
+ if(m){
+ const [,pos,total,start,last]=m.map(Number)
+ const speed=last>start?pos*1000/(last-start):0
+ const stale=now-last>=600000
+ const info=[amount(pos)+' / '+amount(total)]
+ if(stale)info.push('超過 10 分鐘沒有新分段確認')
+ else if(speed>0)info.push('平均 '+amount(speed)+'/s','預估剩餘 '+remaining((total-pos)/speed))
+ else info.push('等待 Drive 確認第一段')
+ return {percent:Math.min(99.99,Math.floor(pos*10000/total)/100),label:'正在傳輸',info:info.join(' · '),last,stale}
+ }
+ const pct=j.status.match(/(\d+(?:\.\d+)?)%/)
+ if(pct)return {percent:Math.min(99.99,+pct[1]),label:j.paused?'已暫停':'分段下載',info:''}
+ return {percent:null,label:j.paused?'已暫停':/queued|排隊/.test(j.status)?'排隊中':'等待傳輸確認',info:''}
+}
+function renderProgress(j,d){
+ const p=progressData(j)
+ if(!p)return
+ const head=document.createElement('div'),meter=document.createElement('progress'),note=document.createElement('small')
+ head.className='transferLabel';head.textContent=p.label
+ const val=document.createElement('b');val.textContent=p.percent==null?'':p.percent===100?'100%':p.percent.toFixed(2)+'%';head.append(val)
+ meter.max=100;meter.setAttribute('aria-label',j.name+' 傳輸進度')
+ if(p.percent!==null)meter.value=p.percent
+ if(j.paused||p.stale)meter.className='paused'
+ note.textContent=p.info+(p.last?' · 最近回報 '+new Date(p.last).toLocaleTimeString('zh-TW'):'')
+ if(p.stale)note.className='danger'
+ d.append(head,meter);if(note.textContent)d.append(note)
+}
+let refreshing=false,again=false,hasActive=false
 function refresh(){
- google.script.run.withFailureHandler(e=>el('list').textContent=e.message).withSuccessHandler(data=>{
+ if(refreshing){again=true;return}
+ refreshing=true
+ el('sync').disabled=true
+ function ready(){refreshing=false;el('sync').disabled=false;if(again){again=false;setTimeout(refresh,100)}}
+
+ google.script.run.withFailureHandler(e=>{ready();el('poll').textContent='更新失敗 · '+e.message}).withSuccessHandler(data=>{ready();hasActive=data.rows.some(j=>j.active);el('poll').textContent='查詢時間 '+new Date().toLocaleTimeString('zh-TW')+(hasActive?' · 每 10 秒查詢，依 Drive 確認的分段更新。':' · 無進行中任務');
  el('folder').href=data.folder;el('folder').style.display='block';el('state').textContent='● 已連線　·　Drive 可用 '+data.free+'　·　進行中 '+data.rows.filter(x=>x.active).length+' 筆';
  const box=el('list');box.textContent=data.rows.length?'':'目前沒有下載任務';
  for(const j of data.rows){
  const row=document.createElement('article'),d=document.createElement('div'),s=document.createElement('small');
- d.textContent=j.name;s.textContent=new Date(j.time).toLocaleString('zh-TW')+' · '+j.status;
- d.append(s);row.append(d);
+ d.textContent=j.name;s.textContent=new Date(j.time).toLocaleString('zh-TW')+' · '+(j.status.includes(' bytes · ')&&j.status.includes('進行中')?'Cloudflare':j.status);
+ d.append(s);renderProgress(j,d);row.append(d);
  const info=document.createElement('small');info.textContent='更新 '+(j.updated?new Date(j.updated).toLocaleString('zh-TW'):'舊任務無時間紀錄')+' · 重試 '+j.count+' 次'+(j.stall?' · ⚠ 超過 10 分鐘未見進度':'');d.append(info)
  if(/HTTP 413/.test(j.status)){
  const note=document.createElement('small');note.className='danger';note.textContent='上傳請求過大。V8.1 已改用 64 MiB 分段。請貼上有效直連，從頭傳輸。';d.append(note)
@@ -74,7 +122,7 @@ el('form').onsubmit=async e=>{
  for(const u of urls)try{await new Promise((ok,no)=>google.script.run.withFailureHandler(no).withSuccessHandler(ok).enqueue(u,el('filename').value.trim()))}catch(e){failed.push(u);errors.push(e.message)}
  el('send').disabled=false;el('url').value=failed.join('\n');el('msg').textContent='已排入 '+(urls.length-failed.length)+' 筆。'+errors.join(' ');refresh()
 }
-function start(){refresh();setInterval(()=>{if(!document.hidden)refresh()},20000)}
+function start(){el('sync').onclick=refresh;document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});refresh();let tick=0;setInterval(()=>{tick++;if(!document.hidden&&(hasActive||tick%3===0))refresh()},10000)}
 if(window===top){
  const token=crypto.randomUUID(), pending=new Map();let remote,origin
  const link='https://script.google.com/macros/s/AKfycbz21rvbd0MVxSpvZTITRPOJ5AIRHIcKoiUNebPT-uQBFCAXJHkPHmjQfAzJS5PHzV7U/exec'
