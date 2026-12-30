@@ -1,0 +1,175 @@
+name: Offline downloader V6.1 streaming tests
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/offline-stream-test.yml'
+permissions: {}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Test V6.1 engine snapshot with local fixtures and simulated Drive
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          """V6 single-connection HTTPS to Google Drive transfer. No credentials logged."""
+          import time, re, os, sys, json, socket, ipaddress, http.client as http
+          from urllib.parse import urlsplit,urljoin
+          from urllib.request import Request,build_opener,HTTPRedirectHandler,ProxyHandler
+          from urllib.error import HTTPError
+          from contextlib import closing
+
+          BLOCK=8*1024*1024
+          LIMIT=64*1024**3
+          class Failed(Exception): pass
+
+          def public(url):
+              p=urlsplit(url)
+              if p.scheme!='https' or not p.hostname or p.username is not None or p.port not in (443,None):
+                  raise Failed('HTTPS_ONLY')
+              ips=[a[4][0] for a in socket.getaddrinfo(p.hostname,443,type=socket.SOCK_STREAM)]
+              if not ips or any(not ipaddress.ip_address(addr).is_global for addr in ips):
+                  raise Failed('PRIVATE_HOST')
+              return p,ips[0]
+
+          def source(url):
+              for _ in range(6):
+                  p,ip=public(url)
+                  conn=http.HTTPSConnection(p.hostname,443,timeout=120)
+                  conn._create_connection=lambda addr,*a,**kw: socket.create_connection((ip,443),120)
+                  conn.request('GET',(p.path or '/')+('?'+p.query if p.query else ''),headers={'Accept-Encoding':'identity','User-Agent':'DriveTransfer/6.0'})
+                  res=conn.getresponse()
+                  if res.status in (301,302,303,307,308) and res.getheader('Location'):
+                      url=urljoin(url,res.getheader('Location'));res.close();conn.close();continue
+                  if res.status!=200: raise Failed('SOURCE_HTTP_'+str(res.status))
+                  if 'html' in res.getheader('Content-Type','').lower() or res.getheader('Content-Encoding','identity')!='identity':
+                      raise Failed('NOT_BINARY')
+                  return res
+              raise Failed('REDIRECT_LIMIT')
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self,*args): return None
+          opener=build_opener(ProxyHandler({}),NoRedirect())
+          def drive(target,data,span):
+              if not target.startswith('https://www.googleapis.com/upload/drive/v3/files?'):
+                  raise Failed('INVALID_SESSION')
+              req=Request(target,data=data,headers={'Content-Type':'application/octet-stream','Content-Range':span},method='PUT')
+              try:
+                  with opener.open(req,timeout=120) as res:
+                      return json.load(res)
+              except HTTPError as exc:
+                  if exc.code==308:
+                      m=re.fullmatch(r'bytes=0-(\d+)',exc.headers.get('Range',''))
+                      return int(m[1])+1 if m else 0
+                  if exc.code in (429,500,502,503,504):raise OSError()
+                  raise Failed('DRIVE_HTTP_'+str(exc.code)) from None
+
+          def transfer(src,put,archive,report,expected=0):
+              n=int(src.getheader('Content-Length') or 0)
+              if n<0 or n>LIMIT or (expected and n and n!=expected):raise Failed('SIZE_MISMATCH')
+              start=time.monotonic()
+              pos=0;tail=b'';extra=b''
+              while True:
+                  buf=extra+src.read(BLOCK+1-len(extra))
+                  extra=buf[BLOCK:];buf=buf[:BLOCK];end=pos+len(buf)
+                  if not buf or end>LIMIT:raise Failed('EMPTY_OR_LIMIT')
+                  if not pos and archive and buf[:4] not in (b'PK\x03\x04',b'PK\x05\x06'):raise Failed('ZIP_HEADER')
+                  if archive:tail=(tail+buf)[-65557:]
+                  if not extra:
+                      if (n and n!=end) or (expected and expected!=end):raise Failed('TRUNCATED')
+                      n=end
+                      if archive and not any(tail[i:i+4]==b'PK\x05\x06' and int.from_bytes(tail[i+20:i+22],'little')+22+i==len(tail) for i in range(len(tail)-22,-1,-1)):
+                          raise Failed('ZIP_END')
+                  elif n and end>=n:raise Failed('SIZE_MISMATCH')
+                  total=str(n or '*')
+                  probe=False
+                  for idx in range(8):
+                      try:
+                          ack=put(b'','bytes */'+total) if probe else put(buf,f'bytes {pos}-{end-1}/{total}')
+                          probe=False
+                          if isinstance(ack,dict):
+                              if extra or int(ack['size'])!=end or not ack.get('id'):raise Failed('DRIVE_SIZE')
+                              report(end,end,time.monotonic()-start)
+                              return ack['id']
+                          if not pos<=ack<=end:raise Failed('DRIVE_OFFSET')
+                          buf=buf[ack-pos:];pos=ack
+                          if pos==end and extra:break
+                          if pos==end:probe=True
+                      except (OSError,http.HTTPException):
+                          probe=True;time.sleep(min(2**idx,20))
+                  else:raise Failed('DRIVE_RETRIES')
+                  report(pos,n,time.monotonic()-start)
+
+
+          # Offline fixtures only. The source deliberately does not support Range.
+          import hashlib, io, unittest, zipfile
+          class Source(io.BytesIO):
+              def getheader(self, name):
+                  return self.length
+
+          class StreamingTests(unittest.TestCase):
+              def setUp(self):
+                  self.file = Source()
+                  with zipfile.ZipFile(self.file, 'w') as z:
+                      z.writestr('sample.bin', bytes(range(256)) * (61*4096))
+                  self.size = self.file.tell()
+                  self.file.length = str(self.size)
+                  self.file.seek(0)
+                  self.count = 0
+                  self.digest = hashlib.sha256()
+                  self.committed = False
+                  self.interrupt = False
+                  self.probes = 0
+
+              def put(self, buf, span):
+                  if not buf:
+                      self.probes += 1
+                      return self.count
+                  self.assertTrue(span.startswith(f'bytes {self.count}-'))
+                  self.assertLessEqual(len(buf), BLOCK)
+                  if self.interrupt and not self.count:
+                      self.digest.update(buf[:262144])
+                      self.count = 262144
+                      raise OSError('lost ACK')
+                  self.digest.update(buf)
+                  self.count += len(buf)
+                  if span.endswith('/'+str(self.count)):
+                      self.committed = True
+                      return dict(id='mock',size=self.count)
+                  return self.count
+
+              def check_full(self):
+                  self.assertEqual(transfer(self.file,self.put,True,lambda *args:None),'mock')
+                  self.assertEqual(self.count,self.size)
+                  self.assertEqual(self.digest.digest(),hashlib.sha256(self.file.getbuffer()).digest())
+                  print('Verified bytes:',self.count)
+
+              def test_no_range_61MiB(self):
+                  self.check_full()
+
+              def test_unknown_size(self):
+                  self.file.length = None
+                  self.check_full()
+
+              def test_lost_ack(self):
+                  self.interrupt = True
+                  self.check_full()
+                  self.assertEqual(self.probes,1)
+
+              def test_short_response(self):
+                  self.file.truncate(52427823)
+                  with self.assertRaisesRegex(Failed,'TRUNCATED'):
+                      transfer(self.file,self.put,True,lambda *args:None)
+                  self.assertFalse(self.committed)
+
+              def test_missing_zip_end(self):
+                  self.file.truncate(52427823)
+                  self.file.length = '52427823'
+                  with self.assertRaisesRegex(Failed,'ZIP_END'):
+                      transfer(self.file,self.put,True,lambda *args:None)
+                  self.assertFalse(self.committed)
+
+          unittest.main(verbosity=2)
+          PY
