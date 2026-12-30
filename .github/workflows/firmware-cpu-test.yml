@@ -1,0 +1,57 @@
+name: Firmware CPU notebook tests
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'offline-downloader/firmware_cpu.ipynb'
+      - '.github/workflows/firmware-cpu-test.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check notebook and run offline archive tests
+        run: |
+          python3 - <<'PY'
+          import json
+          nb=json.load(open('offline-downloader/firmware_cpu.ipynb'))
+          for cell in nb['cells']:
+              if cell['cell_type']=='code':
+                  code=compile(''.join(cell['source']),cell['id'],'exec')
+                  if cell['id']=='engine':exec(code)
+          import tempfile,tarfile,io
+          with tempfile.TemporaryDirectory() as d:
+              p=Path(d)/'demo.zip'
+              b=io.BytesIO()
+              with tarfile.open(fileobj=b,mode='w') as t:
+                  ti=tarfile.TarInfo('root.img')
+                  ti.size=61*1024**2
+                  t.addfile(ti,io.BytesIO(bytes(ti.size)))
+              tar=b.getvalue()
+              def make(suffix,path='BL_demo.tar.md5'):
+                  with zipfile.ZipFile(p,'w') as z:z.writestr(path,tar+suffix)
+              def bad(fn):
+                  try:fn()
+                  except (ValueError,zipfile.BadZipFile) as e:print('Expected:',e);return
+                  raise AssertionError()
+              md=hashlib.md5(tar).hexdigest().encode()
+              make(md+b'  BL.tar\n')
+              assert analyze(p,{'BL'})['extracted']==['BL_demo.tar.md5']
+              bad(lambda:analyze(p,set(),'0'*64))
+              with p.open('r+b') as f:f.truncate(52427823)
+              bad(lambda:analyze(p,{'BL'}))
+              make(b'0'*32)
+              bad(lambda:analyze(p,{'BL'}))
+              make(md,'../BL_bad.tar.md5')
+              bad(lambda:analyze(p,set()))
+              make(md,'HOME_CSC_demo.tar.md5')
+              assert analyze(p,set())['members'][0]['component']=='HOME_CSC'
+              with p.open('r+b') as f:f.seek(100);f.write(b'Z')
+              bad(lambda:analyze(p,set()))
+              print('7 tests passed')
+          PY
