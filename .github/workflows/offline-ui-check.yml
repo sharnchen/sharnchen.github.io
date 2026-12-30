@@ -1,0 +1,28 @@
+name: Offline downloader UI checks
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'offline-downloader/**'
+      - '.github/workflows/offline-ui-check.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate UI syntax, controls and private bridge
+        run: |
+          node <<'NODE'
+          const html = require('fs').readFileSync('offline-downloader/index.html','utf8')
+          const ok = require('assert')
+          const script = html.split('<script>')[1].split('</script>')[0]
+          new (require('vm').Script)(script)
+          for (const id of ['cf','stream','send','url']) ok(html.includes('id="'+id+'"'))
+          ok(script.includes('.cloudStart('))
+          ok(!/upload_id=|Bearer [a-zA-Z0-9_-]{20,}/.test(html))
+          NODE
